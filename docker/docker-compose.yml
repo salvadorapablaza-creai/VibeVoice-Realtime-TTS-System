@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  vibevoice:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.gpu
+    image: vibevoice-local:gpu
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../app:/app
+      - ../web:/web
+      - ./logs:/app/logs
+    environment:
+      DEVICE: cuda
+      CFG_DEFAULT: 3.0
+      STEPS_DEFAULT: 5
+      VOICE_PRESET: sp-Spk1_man
+      MODEL_ID: microsoft/VibeVoice-Realtime-0.5B
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped

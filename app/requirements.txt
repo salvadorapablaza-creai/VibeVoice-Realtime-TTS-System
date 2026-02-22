@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+websockets
+numpy
+soundfile
+transformers==4.51.3
+huggingface_hub
+torch

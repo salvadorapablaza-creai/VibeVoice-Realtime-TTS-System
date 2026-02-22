@@ -1,0 +1,42 @@
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+WORKDIR /app
+
+# System deps
+RUN apt-get update && apt-get install -y \
+    python3 python3-pip git ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python deps
+RUN pip3 install --upgrade pip
+
+# Torch (CUDA)
+RUN pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
+
+# Install compatible torchvision version (0.16.0+ required for transformers 4.51.3)
+RUN pip install torchvision>=0.16.0 --index-url https://download.pytorch.org/whl/cu124
+
+# App deps
+RUN pip install \
+    fastapi uvicorn websockets \
+    numpy soundfile \
+    transformers==4.51.3 \
+    huggingface_hub
+
+# (Optional) FlashAttention2 – keep optional for stability
+# RUN pip install flash-attn --no-build-isolation
+
+# Clone VibeVoice
+RUN git clone --depth 1 https://github.com/microsoft/VibeVoice.git /opt/VibeVoice
+RUN pip install -e /opt/VibeVoice
+
+ENV MODEL_ID=microsoft/VibeVoice-Realtime-0.5B
+ENV DEVICE=cuda
+ENV CFG_DEFAULT=3.0
+ENV STEPS_DEFAULT=5
+
+COPY app/ /app/
+
+EXPOSE 8000
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
